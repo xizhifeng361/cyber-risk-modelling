@@ -55,4 +55,3 @@ src/*.so
 src/*.dll
 # datasets
 *.csv
-.positai
