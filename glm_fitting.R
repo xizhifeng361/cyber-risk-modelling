@@ -105,7 +105,7 @@ individual_yearly_rate = count_year$n / n
 yearly_lambda = data.frame(year = count_year$year, lambda = individual_yearly_rate)
 
 policy_count = 10000
-limit = 500000
+limit = 250000
 alpha = 0.3
 ksi = 0.2
 pi = 0.1
@@ -117,53 +117,84 @@ claims = simulate_claims(policy_count, yearly_lambda$lambda[3]*policy_count, sha
 baseline_premiums = mean(claims$total_loss) * (1 + pi)
 
 
-profit_df = profit_summary(claims, baseline_premiums)
+profit_df = profit_summary(claims, baseline_premiums, alpha, ksi, pi, limit)
 
 mod_lambda = yearly_lambda$lambda[3] * 1.2
 
 mod_claims = simulate_claims(policy_count, mod_lambda * policy_count, shape, scale, limit)
-mod_profits = profit_summary(mod_claims, baseline_premiums)
+mod_profits = profit_summary(mod_claims, baseline_premiums, alpha, ksi, pi, limit)
 
-# ---- Stack baseline + modified into one data frame -------------------------
-profit_df$Scenario      <- "Baseline"
-mod_profits$Scenario    <- "Increased frequency (λ × 1.2)"
+sev_mult  <- 1.2
+freq_mult <- 1.2
 
-profit_compare <- rbind(profit_df, mod_profits)
+shape_sev <- shape
+scale_sev <- scale * sev_mult        # mean severity now 1.2x, CV unchanged
 
-# Keep bar order stable
-profit_compare$Scenario <- factor(
-  profit_compare$Scenario,
-  levels = c("Baseline", "Increased frequency (λ × 1.2)")
+# Baseline and increased-frequency claims already exist as `claims` / `mod_claims`
+inc_sev_claims <- simulate_claims(
+  policy_count,
+  yearly_lambda$lambda[3] * policy_count,   # frequency unchanged
+  shape_sev, scale_sev, limit
 )
 
-# Reference line = no-reinsurance profit rate (same under both scenarios)
-profit_rate_none <- profit_df$ProfitRate[profit_df$Structure == "No reinsurance"]
+inc_both_claims <- simulate_claims(
+  policy_count,
+  yearly_lambda$lambda[3] * freq_mult * policy_count,
+  shape_sev, scale_sev, limit
+)
 
-# ---- Grouped column chart --------------------------------------------------
+scenarios <- list(
+  "Baseline"                   = claims,
+  "Frequency × 1.2"            = mod_claims,
+  "Severity × 1.2"             = inc_sev_claims,
+  "Frequency & Severity × 1.2" = inc_both_claims
+)
+
+# ---- Stack all four into one data frame ----------------------------------
+profit_compare <- do.call(rbind, lapply(names(scenarios), function(nm) {
+  d <- profit_summary(scenarios[[nm]], baseline_premiums, alpha, ksi, pi, limit)   # premiums held at baseline
+  d$Scenario <- nm
+  d
+}))
+
+profit_compare$Scenario <- factor(profit_compare$Scenario,
+                                  levels = names(scenarios))
+
+# Reference line = baseline no-reinsurance profit rate
+profit_rate_none <- profit_compare$ProfitRate[
+  profit_compare$Structure == "No reinsurance" &
+    profit_compare$Scenario  == "Baseline"
+]
 ggplot(profit_compare,
        aes(x = Structure, y = ProfitRate, fill = Scenario)) +
-  geom_col(position = position_dodge(width = 0.75),
-           width = 0.7) +
+  geom_col(position = position_dodge(width = 0.85), width = 0.75) +
   geom_hline(yintercept = 0, colour = "grey30") +
   geom_hline(yintercept = profit_rate_none,
              linetype = "dashed", colour = "grey50") +
-  geom_text(aes(label = round(ProfitRate, 4),
-                group = Scenario),
-            position = position_dodge(width = 0.75),
+  geom_text(aes(label = round(ProfitRate, 4), group = Scenario),
+            position = position_dodge(width = 0.85),
             vjust = ifelse(profit_compare$ProfitRate >= 0, -0.5, 1.3),
-            size = 3.5) +
-  scale_y_continuous(expand = expansion(mult = c(0.05, 0.12))) +
-  scale_fill_manual(values = c(Baseline = "#4C72B0",
-                               `Increased frequency (λ × 1.2)` = "#DD8452")) +
+            size = 2.8) +
+  scale_y_continuous(expand = expansion(mult = c(0.08, 0.15))) +
+  scale_fill_manual(values = c(
+    "Baseline"                   = "#4C72B0",
+    "Frequency × 1.2"            = "#DD8452",
+    "Severity × 1.2"             = "#55A868",
+    "Frequency & Severity × 1.2" = "#C44E52"
+  )) +
   labs(
     title    = "Profit Rate by Reinsurance Structure",
-    subtitle = "Baseline vs. 20% higher claim frequency. Dashed line = no-reinsurance profit rate.",
-    x        = "Reinsurance Structure",
-    y        = "Profit Rate",
-    fill     = "Scenario"
+    subtitle = paste(
+      "Baseline vs. 20% frequency, 20% severity, and combined stress scenarios.",
+      "Dashed line = baseline no-reinsurance profit rate."
+    ),
+    x    = "Reinsurance Structure",
+    y    = "Profit Rate",
+    fill = "Scenario"
   ) +
   theme_minimal(base_size = 13) +
-  theme(plot.title = element_text(face = "bold"))
+  theme(plot.title = element_text(face = "bold"),
+        legend.position = "bottom")
 alphas = seq(0, 1, 0.01)
 limits = seq(0, 1000000, (1000000)/100)
 profit_simulation = list()
@@ -213,3 +244,91 @@ xol_ruin = mean(surplus_xol)
 
 surplus_prop = ifelse(baseline_premiums - claims$total_loss * (1 - alpha) >= 0, TRUE, FALSE)
 prop_ruin = mean(surplus_prop)
+
+ruin_simulation = list()
+
+for (i in seq(1, 101)) {
+  sim_claims = simulate_claims(policy_count, yearly_lambda$lambda[3] * policy_count, shape, scale, limits[i])
+  ruin_prop = mean(baseline_premiums - sim_claims$total_loss * (1 - alphas[i]) < 0)
+  ruin_xol = mean(baseline_premiums - sim_claims$insurer_claims < 0)
+  ruin_simulation[[i]] = c(Proportional = ruin_prop, XoL = ruin_xol)
+}
+
+ruin_simulation_df = as.data.frame(do.call(rbind, ruin_simulation))
+colnames(ruin_simulation_df) = c("Proportional", "XoL")
+
+ruin_long <- ruin_simulation_df %>%
+  mutate(Sim = row_number()) %>%
+  pivot_longer(-Sim, names_to = "Structure", values_to = "RuinProbability") %>%
+  mutate(
+    Structure = factor(Structure, levels = c("Proportional", "XoL")),
+    x_val = if_else(Structure == "Proportional", alphas[Sim], limits[Sim])
+  )
+
+ggplot(ruin_long, aes(x = x_val, y = RuinProbability, colour = Structure)) +
+  geom_hline(yintercept = 0, linetype = "dashed", colour = "grey40") +
+  geom_line(linewidth = 0.8, show.legend = FALSE) +
+  facet_wrap(~ Structure, nrow = 1, scales = "free_x") +
+  scale_colour_manual(values = c("Proportional" = "#DD8452",
+                                 "XoL"          = "#55A868")) +
+  labs(
+    title = "Ruin Probability vs Reinsurance Parameter",
+    x     = "Parameter value (alpha for Proportional; XoL limit)",
+    y     = "Ruin Probability"
+  ) +
+  theme_minimal(base_size = 13) +
+  theme(plot.title = element_text(face = "bold"),
+        strip.text  = element_text(face = "bold"))
+
+ruin_compare <- do.call(rbind, lapply(names(scenarios), function(nm) {
+  d <- scenarios[[nm]]
+  data.frame(
+    Scenario = nm,
+    Structure = factor(c("No reinsurance", "Proportional", "XoL"),
+                       levels = c("No reinsurance", "Proportional", "XoL")),
+    RuinProbability = c(
+      mean(baseline_premiums - d$total_loss < 0),
+      mean(baseline_premiums - d$total_loss * (1 - alpha) < 0),
+      mean(baseline_premiums - d$insurer_claims < 0)
+    )
+  )
+}))
+
+ruin_compare$Scenario <- factor(ruin_compare$Scenario, levels = names(scenarios))
+print(ruin_compare)
+
+ruin_none <- ruin_compare$RuinProbability[
+  ruin_compare$Structure == "No reinsurance" &
+    ruin_compare$Scenario  == "Baseline"
+]
+
+ggplot(ruin_compare,
+       aes(x = Structure, y = RuinProbability, fill = Scenario)) +
+  geom_col(position = position_dodge(width = 0.85), width = 0.75) +
+  geom_hline(yintercept = 0, colour = "grey30") +
+  geom_hline(yintercept = ruin_none,
+             linetype = "dashed", colour = "grey50") +
+  geom_text(aes(label = round(RuinProbability, 4), group = Scenario),
+            position = position_dodge(width = 0.85),
+            vjust = ifelse(ruin_compare$RuinProbability >= 0, -0.5, 1.3),
+            size = 2.8) +
+  scale_y_continuous(expand = expansion(mult = c(0.08, 0.15))) +
+  scale_fill_manual(values = c(
+    "Baseline"                   = "#4C72B0",
+    "Frequency × 1.2"            = "#DD8452",
+    "Severity × 1.2"             = "#55A868",
+    "Frequency & Severity × 1.2" = "#C44E52"
+  )) +
+  labs(
+    title    = "Ruin Probability by Reinsurance Structure",
+    subtitle = paste(
+      "Baseline vs. 20% frequency, 20% severity, and combined stress scenarios.",
+      "Dashed line = baseline no-reinsurance ruin probability."
+    ),
+    x    = "Reinsurance Structure",
+    y    = "Ruin Probability",
+    fill = "Scenario"
+  ) +
+  theme_minimal(base_size = 13) +
+  theme(plot.title = element_text(face = "bold"),
+        legend.position = "bottom")

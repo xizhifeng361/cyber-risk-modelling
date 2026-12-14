@@ -1,0 +1,227 @@
+\documentclass[11pt]{article}
+\usepackage{graphicx} % Required for inserting images
+\usepackage[a4paper, margin = 1in]{geometry}
+\usepackage{amsmath}
+\usepackage{mathtools}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{booktabs}
+\usepackage{subcaption}
+\usepackage{float}   % <-- ADDED: enables [H] (here, no float)
+\usepackage[hidelinks]{hyperref}
+\title{ARECA CaseComp}
+\author{Fengxi Zhang \& Sharon Lei}
+
+\begin{document}
+
+\maketitle
+
+\section{Introduction}
+\subsection{What is Cyber Risk}
+Cyber risks are losses caused by cyber attacks that result in data breaches, outage, or other losses. These attacks can vary in methodology such as through zero-day exploits, misconfigured cloud account, social engineering or malware. Losses could be generated through ransom, data recovery, restoration, business interruption, legal expenses and regulatory action \cite{ibmcyber}.
+
+\subsection{Cyber Insurance}
+These risks can be insured through Cyber insurance usually covering all or a part of the above costs \cite{ibmcyber,rand}. Importantly Cyber insurance policies usually do not cover third party damages, insider threats, social engineering, state sponsored attacks, attacks caused by known bugs that were not fixed and network failures and outages not caused by a cyber attack \cite{ibmcyber,qbe}. These clauses help protect insurer from failings of the insuree in terms of company policy, employee training or product development. This reduces the moral risk of introducing the insurance policy.
+
+\subsection{Emerging Risks in Cyber Risk}
+\subsubsection{AI as a Tool for Offence}
+
+During the initial buildout of internet software programmers worked with the philosophy of moving fast and breaking things as patches can always be rolled out and time to market was important for early software. However by compressing development time they sacrificed code quality and complexity leading to vulnerabilities in the future \cite{f5}.
+
+Since these vulnerabilities did pass tests during development they usually are hidden in behaviour or deep in the source code. This makes finding and exploiting them very time consuming.
+
+Since the release of GPT 3.5 to the public in November 2022 \cite{aireleasetracker} there have been innovations in both model technology but also the harness and tools it has access to. Today AI models can operate in harnesses such as Claude Code and Codex where they can have access to the user's computer, run commands and use web browers like a regular user \cite{redhat,ibmloop}. Agentic loops allow AI agents to work on tasks continuously while folder structures and MCP servers allow agents to communicate with outside services and other agents \cite{ibmloop,mcp}. With this new level of permissions and automation comes a new class of risk.
+
+Typically cyber attacks requires someone skilled in cyber security, networking, programming and hacking in order to be orchestrated. Even the most basic script kiddie must be able to find a piece of cyber attack code or malware and actually make some modifications based on the target which requires understanding.
+
+However today through widely accessible AI models anyone can create a custom attack on a target service. Anthropic and OpenAI use post-training to train the models to refuse cybersecurity tasks entirely however by the variable nature of natural language this isn't entirely bulletproof and tricks exist to fool safety systems. Further unprotected models exist based off open source models such as Qwen and Deepseek where neuron that enforce protections are deleted, these models are known as obliterated \cite{abliteration}.
+
+With these models attackers are able to analyse code and attempt attacks in massive numbers \cite{microsoftai,hackingincidents}. This results in an increased number of cyber attacks. Further this also results in an increased number of patches pushed out to attempt to fix vulnerabilities which themselves could become vulnerabilities or contain bugs.
+
+\section{How does this Affect Insurance?}
+An increase in cyber attacks will cause an increase in claim frequency for cyber insurance \cite{shortreport,qbe}. Since cyber insurance is usually in regular intervals modelling risk is a major concern. For example under the standard Cramer-Lundberg model we could underestimate the Poisson frequency estimator or underestimate the severity estimators causing lower than fair premiums leading to losses or ruin in the worst case. On the other hand overestimation could lead to overpriced policies which leads to uncompetitiveness and regulatory issues \cite{rand}.
+
+Simular risks exist for reinsurers. Larger and more frequent claims could lead to losses for proportional reinsurance or even operational failures with an increase in transferred claims in excess of loss reinsurance \cite{qbe}.
+
+Cyber risk insurance is usually a small part of an insurer's portfolio. However a much larger part of an insurer's portfolio is professional indemnity and third party insurance. Similar model risks ecist with the increasing speed of patches and AI in software development leading to increased non-cyberattack related outages \cite{windowsblog}.
+
+\subsection{Case Study - Microsoft Outlook}
+An example of a non-cyberattack related software outage is the Outlook outage. From Thursday November 12 2026 to Friday November 13 2026 users were unable to use features related to Exchange Online, Microsoft's email, and calender service, affecting users of Outlook and Teams. The outage was caused by a patch deployed back in July which under load caused servers to be overwhelmed and shut down \cite{postincident}. This outage is likely to result in $\$$300 - 400 Million in insured claims according to Morningstar from affected customers from the customer's insurance policies \cite{asiaip}. Microsoft itself offers a modest billing credit for affected customers but its contract provides indemnity for outages of this kind. This is an example of losses caused not by an AI assisted cyberattack directly but a patch attempting to fix vulnerabilities which went on to cause bugs and an outage.
+
+\subsection{Case Study 2 - AI Assisted Secret Abuse}
+A group of malicious actors utilised AI models along with the ARTEX harness which enables the agent to scan code repositories faster and more efficiently. The attackers used this to scan through public code repositories for exposed secrets. This can include database usernames and passwords or cloud services API keys resulting in real data breaches or malicious use of cloud resources. In this case the attackers used exposed secrets to abuse Entra ID and Oauth information gaining access to the victim's Sharepoint, Onedrive, other credentials in the organisation and cloud services such as Azure AI \cite{microsoftai}. From this we see a new attack vector enabled by AI and AI tooling to exploit human made vulnerabilities that would be been impossible to find with only human work. While financial losses were not included in the report potential consequences could have been data breach, outages, ransom and legal trouble.
+
+\section{Simulation}
+We attempt to understand the effects of AI on cyber risk and outages but simulating a $10000$ policy insurance portfolio. For simplicity we assume no deductible, or policy limits. We also only do this for Cyber risks but we note technology E\&O and PI insurance policies are potential extensions. Details of the model are available in the appendix. We make use of a simulated dataset of cyber risk occurrences which is representative of real data \cite{kaggle}. The dataset only contains data up to 7th of November 2025. A major assumption is the unavailibility of policy level data. Therefore we assume the accidents in the dataset are the claims from a portfolio of 10 000 000 policies to obtain a rate parameter. Claim severity is then obtained using sum of recovery costs and financial losses \cite{rand,ibmbreach}.
+\subsection{Exploratory Data Analysis}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{accidencts-per-year.png}
+    \caption{Annual count of recorded cyber incidents, 2023--2025. The upward trend is consistent with the broader increase in AI-enabled malicious activity documented by Microsoft, Check Point and Total Assure \cite{mddr,shortreport,totalassure}.}
+    \label{fig:accidents-year}
+\end{figure}
+From this we find that there is an overall increase in cyber attacks from 2023 to 2025. Which is to be expected with the development of AI for cyber security and cyber attack purposes.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{attack-sources.png}
+    \caption{Total recorded cyber incidents by attack vector across all years, with the partial year normalised to a full-year equivalent. Email remains the dominant vector, while technical vectors (API, Cloud, VPN) account for a substantial share.}
+    \label{fig:attack-sources}
+\end{figure}
+We also see Email is the dominant attack vector with Web coming second. This means the cyber attacks at the moment still rely on social engineering and phishing techniques rather than through technical vulnerabilities \cite{totalassure,ibmbreach}. However a significant amount of accidents still exploit technical attack vectors such as API, Cloud or VPN. Further,o we can only expect these attacks to become more common as AI models become cheaper and more powerful, making discovery of technical vulnerabilities faster and cheaper \cite{hackingincidents}.
+
+\subsection{Portfolio Summary}
+Using Monte Carlo simulation we find the expected loss to be $\$3097971.50$ over 10000 policies under the baseline assumptions. Using this to set premiums with a loading of $10\%$ we assess the effects of proportional and excess of loss reinsurance for this portfolio and changes in profit rates after $1.2\times$ increase in attack frequency to simulate the effects of AI on cyber attacks before model risks can be resolved.
+
+\subsection{Profit Rate}
+A significant impact of introducing AI is a large decrease in profits.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{profit_rates.png}
+    \caption{Profit rate by reinsurance structure under baseline and stressed frequency scenarios. Reinsurance reduces profit rates across all scenarios because the reinsurer's $20\%$ loading transfers more premium out than it returns in expected claims, consistent with the risk--return trade-off discussed in the text.}
+    \label{fig:profit-rates}
+\end{figure}
+
+Interestingly we see reinsurance has a negative impact on profit rates under all scenearios. This make sense as we assumed the reinsurer has a profit loading of $20\%$. However the purpose of reinsurance is the mitigate risk from extreme losses at the cost of sharing profits.
+
+Therefore from the ruin probabilities we see proportional or excess of loss reinsurance is an excellent way of mitigating the probability of ruin during times where the base assumptions of risk is changing.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{reins_scene_ruin.png}
+    \caption{Probability of ruin by reinsurance structure across scenarios. Excess of loss reinsurance delivers lower ruin probabilities than proportional cover while preserving a comparable or higher profit rate.}
+    \label{fig:ruin-scenarios}
+\end{figure}
+
+We also see the excess of loss insurance is more efficient the proportional as it maintains a similar or higher profit rate while resulting in strictly lower ruin probabilities in all scenarios.
+
+\section{How (Re)Insurers can Respond}
+\subsection{Pricing/Reserving}
+From the above analysis we see model risk is a serious issue. With underlying assumptions of frequency and severity changing we must ensure models and parameters are updated accordingly so premiums are adequate to cover losses while remaining competitive. A major limitation is the availability of data. As AI evolves quickly cyber risk data at the frontier of AI models is scarce \cite{mddr,shortreport}. This is especially problematic when modelling with more flexible models such as GLMs, neural networks or GBMs. Therefore effictive solutions could be using simulated data or less flexible models such as the Cramer-Lundberg model. This gives the actuary more discretion for the frequency and severity of claims. A large profit buffer can also be considered but risks making the product uncompetitive.
+
+\subsection{Underwriting \& Portfolio Strategy}
+With the raise of outages caused by patches it is important for a (Re)Insurer to update underwriting processes for technology E\&O, PI or third party liability insurance to include the software company's engineering practices \cite{windowsblog,postincident}. This includes access permissions to the production environment, code review practices, deployment practices and more. This allows a (re)insurer to ensure the customer is taking the correct measures to mitigate accidents that could cause losses to their customers and claims on the policy. Allowing risks in the (re)insurer's portfolios to be controlled and reducing the frequency and severity of risks in the portfolio and reduces non-systemic risk arising from poor engineering practice. This could include the addition of forward deployed engineers or other software professionals to the underwriting team which allows technical evaluation of the customer's engineering process, allowing accurate assessment of risk for the (re)insurer.
+
+Moral hazard can also be controlled through this process as it ensures the customer enforces a minimum standard of software engineering practice. This could reduce the mentality lax standards when engineers are aware the company is insured.
+
+\subsection{Capital \& Reinsurance}
+As seen in the above simulation ruin is a very real possibility without reinsurance especially as AI causes frequency and severity increases without changes in the model. Therefore in order to maintain capital requirements and avoid ruin it makes sense to transfer some tail risk using reinsurance \cite{qbe}. As reinsurers charge a risk premium on transferred risk, and since xol reinsurance only transfers more extreme losses, xol is usually more efficient than proportional, except when only frequency increases.
+
+The proportion transferred or limit of the reinsurance policy should also be optimised for the insurer's risk appetite using a utility function.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{reins_profit.png}
+    \caption{Profit rate as a function of the reinsurance parameter (alpha for proportional cover; XoL limit for excess of loss). Both structures exhibit diminishing marginal effects on profit, reflecting the cost of transferring risk.}
+    \label{fig:reins-profit}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{reins_ruin.png}
+    \caption{Probability of ruin as a function of the reinsurance parameter. Ruin probability falls with increasing risk transfer, with the XoL structure achieving lower ruin probabilities at comparable retention levels.}
+    \label{fig:reins-ruin}
+\end{figure}
+
+This is useful as we see proportional and xol reinsurance affect profit rate and ruin probability is curves. Therefore there are diminishing losses to the transferred risk.
+
+\section{How can Actuaries Add Value in this New World?}
+An important part of how actuaries function is the necessity of insurance for commerce. Therefore beyond assessing future developments of cyber risk the underwriting function of actuaries is key to future value-added. Working with other professionals actuaries can enforce software engineering, code review and cyber security standards as a part of the underwriting process. A more rigorous review process reduces the risk of cyber attacks and bugs resulting in value added in increase productivity and reducing cyberattack risk. This allows actuaries to ensure standards are enforced to reduce risk and add value for (re)insurers and clients of software companies \cite{f5,windowsblog}.
+\newpage
+\appendix
+\section{Assumptions in the R Model}
+The simulation in \texttt{glm\_fitting.R} is an aggregate one-year Monte Carlo model for a portfolio of 10,000 policies. The assumptions used to implement the model are summarised below.
+
+\subsection{Frequency Model}
+\begin{itemize}
+    \item Claim frequency is modelled as Poisson. The annual per-policy rate is estimated as the normalised incident count divided by the 10,000,000 reference policies; the 2025 rate is used as the baseline rate, $\lambda_{2025} \approx 3.53 \times 10^{-3}$ per policy.
+    \item The 2025 rate is scaled linearly to the 10,000-policy portfolio. Claim counts are assumed independent across policies and across years, with no overdispersion, clustering, cyber-catastrophe dependence, or frequency--severity dependence.
+    \item The 10,000-policy portfolio is simulated over a single one-year horizon; no multi-year projection or exposure growth is included.
+\end{itemize}
+
+\subsection{Severity Model}
+\begin{itemize}
+    \item Claim severity is assumed to follow a Gamma distribution fitted by method of moments to the positive total-loss data:
+    \begin{equation*}
+        \text{shape} = \frac{\bar{x}^2}{s^2}, \qquad
+        \text{scale} = \frac{s^2}{\bar{x}},
+    \end{equation*}
+    giving approximately $\text{shape} \approx 0.30$ and $\text{scale} \approx 301{,}600$ (mean severity approximately $\$90{,}540$).
+    \item Severities are independent and identically distributed across claims and independent of claim counts.
+    \item In the severity-stress scenario, the Gamma scale is multiplied by 1.2 while the shape is held fixed, so mean severity increases by 20\% with the coefficient of variation unchanged. The combined stress scenario multiplies both frequency and severity by 1.2.
+    \item Losses are assumed to have no deductible, no policy limit, no inflation trend beyond the stress multipliers, and no coverage exclusions or aggregate limits.
+\end{itemize}
+
+\subsection{Premiums and Reinsurance}
+\begin{itemize}
+    \item The baseline premium is set as expected aggregate loss multiplied by $1 + \pi$ with $\pi = 10\%$; premiums are held fixed at this baseline across all stress scenarios (no repricing or reserve adjustment).
+    \item Proportional reinsurance cedes a proportion $\alpha$ of claims (baseline $\alpha = 0.3$). The insurer retains $1-\alpha$ of each claim, and the reinsurer charges a loading $\xi$ on ceded claims.
+    \item Excess-of-loss (XoL) reinsurance has a per-claim limit $L$ (baseline $L = \$250{,}000$): the insurer pays $\min(S,L)$ and the reinsurer pays $\max(S-L,0)$ for claim size $S$. There is no aggregate limit, no reinstatement, and no reinsurer default risk.
+    \item The reinsurer's loading is $\xi = 0.2$ in the parameter sweeps. No insurer expenses, commissions, taxes, or investment income are included.
+    \item Profit rate is defined as
+    \begin{equation*}
+        \text{Profit Rate} = \frac{\text{Premium} - \text{Expected Retained Claims Cost}}{\text{Premium}}.
+    \end{equation*}
+\end{itemize}
+
+\newpage
+\begin{thebibliography}{99}
+
+\bibitem{ibmcyber}
+IBM, ``What is Cyber Insurance?'' \href{https://www.ibm.com/think/topics/cyber-insurance}{https://www.ibm.com/think/topics/cyber-insurance}.
+
+\bibitem{rand}
+RAND Corporation, ``Estimating the Global Cost of Cyber Risk: Methodology and Examples,'' RAND RR2299. \href{https://www.rand.org/content/dam/rand/pubs/research_reports/RR2200/RR2299/RAND_RR2299.pdf}{https://www.rand.org/content/dam/rand/pubs/research\_reports/RR2200/RR2299/RAND\_RR2299.pdf}.
+
+\bibitem{qbe}
+QBE Insurance Group, ``FY24 Annual Report.'' \href{https://www.qbe.com/media/qbe/group/document-listing/2025/02/27/03/50/fy24-annual-reportvsigned10410571.pdf}{https://www.qbe.com/media/qbe/group/document-listing/2025/02/27/03/50/fy24-annual-reportvsigned10410571.pdf}.
+
+\bibitem{aireleasetracker}
+AI Release Tracker, ``AI Model Release Timeline.'' \href{https://aireleasetracker.com/}{https://aireleasetracker.com/}.
+
+\bibitem{redhat}
+Red Hat, ``What even is the harness in AI?'' \href{https://www.redhat.com/en/blog/what-even-harness-ai}{https://www.redhat.com/en/blog/what-even-harness-ai}.
+
+\bibitem{ibmloop}
+IBM, ``What Is Loop Engineering?'' \href{https://www.ibm.com/think/topics/loop-engineering}{https://www.ibm.com/think/topics/loop-engineering}.
+
+\bibitem{mcp}
+Model Context Protocol, ``Understanding MCP servers.'' \href{https://modelcontextprotocol.io/docs/2026-07-28/learn/server-concepts}{https://modelcontextprotocol.io/docs/2026-07-28/learn/server-concepts}.
+
+\bibitem{abliteration}
+Hugging Face, ``Uncensor any LLM with abliteration.'' \href{https://huggingface.co/blog/mlabonne/abliteration}{https://huggingface.co/blog/mlabonne/abliteration}.
+
+\bibitem{f5}
+F5 Labs, ``Where Do Vulnerabilities Come From?'' \href{https://www.f5.com/labs/articles/where-do-vulnerabilities-come-from}{https://www.f5.com/labs/articles/where-do-vulnerabilities-come-from}.
+
+\bibitem{windowsblog}
+Microsoft Windows Experience Blog, ``A new standard for vulnerability management in the AI era,'' 5 November 2026. \href{https://blogs.windows.com/windowsexperience/2026/11/05/a-new-standard-for-vulnerability-management-in-the-ai-era/}{https://blogs.windows.com/windowsexperience/2026/11/05/a-new-standard-for-vulnerability-management-in-the-ai-era/}.
+
+\bibitem{postincident}
+Microsoft, ``Post-Incident Report,'' November 2026. \href{https://next.ink/wp-content/uploads/2026/11/PostIncidentReport.pdf}{https://next.ink/wp-content/uploads/2026/11/PostIncidentReport.pdf}.
+
+\bibitem{asiaip}
+Asia Insurance Post, ``Microsoft outage may trigger \$300--\$500 million in insured claims, says Morningstar DBRS.'' \href{https://asiainsurancepost.com/archives/85977}{https://asiainsurancepost.com/archives/85977}.
+
+\bibitem{microsoftai}
+Microsoft Security Blog, ``Threat actors use agentic AI tooling to find and abuse exposed secrets,'' 5 November 2026. \href{https://www.microsoft.com/en-us/security/blog/2026/11/05/threat-actors-use-agentic-ai-tooling-to-find-and-abuse-exposed-secrets/}{https://www.microsoft.com/en-us/security/blog/2026/11/05/threat-actors-use-agentic-ai-tooling-to-find-and-abuse-exposed-secrets/}.
+
+\bibitem{hackingincidents}
+AI Hacking Incidents, \href{https://hackingincidents.ai/}{https://hackingincidents.ai/}.
+
+\bibitem{kaggle}
+Kaggle, ``Cyber Attack Detection \& Risk Prediction Dataset.'' \href{https://www.kaggle.com/datasets/aiexplorer77/cyber-attack-detection-and-risk-prediction-dataset}{https://www.kaggle.com/datasets/aiexplorer77/cyber-attack-detection-and-risk-prediction-dataset}.
+
+\bibitem{shortreport}
+Check Point Software, ``Cyber Security Report, 2026.'' \href{https://www.checkpoint.com/security-report/}{https://www.checkpoint.com/security-report/}.
+
+\bibitem{mddr}
+Microsoft, ``2026 Microsoft Digital Defense Report -- Decoding emergence.'' \href{https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/microsoft/msc/documents/presentations/CSR/Microsoft-Digital-Defense-Report-2026-v1.1.pdf}{https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/microsoft/msc/documents/presentations/CSR/Microsoft-Digital-Defense-Report-2026-v1.1.pdf}.
+
+\bibitem{totalassure}
+Total Assure, ``Cyber Attack Statistics by Year: 2020--2026.'' \href{https://www.totalassure.com/blog/cyber-attack-statistics-by-year-2020-2026}{https://www.totalassure.com/blog/cyber-attack-statistics-by-year-2020-2026}.
+
+\bibitem{ibmbreach}
+IBM, ``Cost of a Data Breach Report 2026.'' \href{https://www.ibm.com/forms/mkt-whitepaper-90d12}{https://www.ibm.com/forms/mkt-whitepaper-90d12}.
+
+\end{thebibliography}
+
+\end{document}
