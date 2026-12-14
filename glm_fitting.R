@@ -180,25 +180,36 @@ colnames(profit_simulation_df) = c("No reinsurance", "Proportional", "XoL")
 profit_long <- profit_simulation_df %>%
   mutate(Sim = row_number()) %>%
   pivot_longer(-Sim, names_to = "Structure", values_to = "ProfitRate") %>%
-  mutate(Structure = factor(Structure,
-                            levels = c("No reinsurance", "Proportional", "XoL")))
+  filter(Structure != "No reinsurance") %>%
+  mutate(
+    Structure = factor(Structure, levels = c("Proportional", "XoL")),
+    # alpha for Proportional, limit for XoL — indexed by the same Sim
+    x_val = if_else(Structure == "Proportional", alphas[Sim], limits[Sim])
+  )
 
 # Fixed x-range so panels are directly comparable
 x_lim <- range(profit_long$ProfitRate)
 
-ggplot(profit_long, aes(x = Sim, y = ProfitRate,
-                        colour = Structure)) +
+ggplot(profit_long, aes(x = x_val, y = ProfitRate, colour = Structure)) +
   geom_hline(yintercept = 0, linetype = "dashed", colour = "grey40") +
   geom_line(linewidth = 0.8, show.legend = FALSE) +
-  facet_wrap(~ Structure, nrow = 1) +
-  scale_colour_manual(values = c("No reinsurance" = "#4C72B0",
-                                 "Proportional"   = "#DD8452",
-                                 "XoL"            = "#55A868")) +
+  facet_wrap(~ Structure, nrow = 1, scales = "free_x") +
+  scale_colour_manual(values = c("Proportional" = "#DD8452",
+                                 "XoL"          = "#55A868")) +
   labs(
-    title = "Profit Rate Across 101 Simulation Runs",
-    x     = "Simulation index",
+    title = "Profit Rate vs Reinsurance Parameter",
+    x     = "Parameter value (alpha for Proportional; XoL limit)",
     y     = "Profit Rate"
   ) +
   theme_minimal(base_size = 13) +
   theme(plot.title = element_text(face = "bold"),
-        strip.text = element_text(face = "bold"))
+        strip.text  = element_text(face = "bold"))
+
+surplus_baseline = ifelse(baseline_premiums - claims$total_loss >= 0, TRUE, FALSE)
+baseline_ruin = mean(surplus_baseline)
+
+surplus_xol = ifelse(baseline_premiums - claims$insurer_claims >= 0, TRUE, FALSE)
+xol_ruin = mean(surplus_xol)
+
+surplus_prop = ifelse(baseline_premiums - claims$total_loss * (1 - alpha) >= 0, TRUE, FALSE)
+prop_ruin = mean(surplus_prop)
