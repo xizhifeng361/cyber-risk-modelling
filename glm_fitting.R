@@ -50,21 +50,55 @@ cyber_risk <- read_csv("Enterprise_Cyber_Kill_Chain_Dataset.csv")
 cyber_risk$Financial_Loss_USD[is.na(cyber_risk$Financial_Loss_USD)] = 0
 cyber_risk$Recovery_Cost_USD[is.na(cyber_risk$Recovery_Cost_USD)] = 0
 
-mean_loss = mean(cyber_risk$Financial_Loss_USD + cyber_risk$Recovery_Cost_USD, na.rm = FALSE)
-var_loss = var(cyber_risk$Financial_Loss_USD + cyber_risk$Recovery_Cost_USD, na.rm = FALSE)
+cyber_risk = cyber_risk %>% mutate(total_loss = Financial_Loss_USD + Recovery_Cost_USD)
+mean_loss = mean(cyber_risk$total_loss[cyber_risk$total_loss > 0])
+
+var_loss = var(cyber_risk$total_loss[cyber_risk$total_loss > 0])
 cyber_risk$Timestamp = as.Date(cyber_risk$Timestamp, format = "%Y-%m-%d &H:%M:$S")
 cyber_risk = cyber_risk %>% mutate(year = format(Timestamp, "%Y"))
 proportion_zero_day = cyber_risk %>% group_by(year) %>% summarise(m = mean(Zero_Day))
 normalise_factor = as.numeric(difftime("2026-11-07", "2026-1-1", unit = "days"))/365
-attack_sources <- cyber_risk %>%
-  count(year, Attack_Vector) %>%                 # one row per (year, vector)
-  mutate(n = if_else(year == 2025,
-                     n / normalise_factor,
-                     n))
+# Aggregate attack vectors across ALL years -----------------------------
+# Normalise the partial year BEFORE summing so the total isn't understated
+attack_sources_total <- cyber_risk %>%
+  count(year, Attack_Vector) %>%
+  mutate(n = if_else(year == 2025, n / normalise_factor, n)) %>%
+  group_by(Attack_Vector) %>%
+  summarise(total = sum(n))
 count_year = cyber_risk %>% 
               count(year) %>% 
               mutate(n = if_else(year == 2025, n / normalise_factor, n))
 
+# 1. LINE: count per year -----------------------------------------------
+ggplot(count_year, aes(x = year, y = n, group = 1)) +
+  geom_line(linewidth = 1, colour = "steelblue") +
+  geom_point(size = 3, colour = "steelblue") +
+  labs(
+    title = "Cyber incidents per year",
+    subtitle = "2025 count normalised to full-year equivalent",
+    x = "Year", y = "Count"
+  ) +
+  theme_minimal()
+
+# 2. COLUMN: proportion zero-day per year -------------------------------
+ggplot(proportion_zero_day, aes(x = year, y = m)) +
+  geom_col(fill = "steelblue", width  = 0.7) +
+  labs(
+    title = "Proportion of zero-day incidents per year",
+    x = "Year", y = "Mean of Zero_Day"
+  ) +
+  theme_minimal()
+
+# 3. COLUMN: attack vectors per year ------------------------------------
+ggplot(attack_sources_total, aes(x = Attack_Vector, y = total)) +
+  geom_col(fill = "steelblue", width = 0.7) +
+  labs(
+    title = "Total cyber incidents by attack vector (all years)",
+    subtitle = "Partial year normalised to full-year equivalent before summing",
+    x = "Attack vector", y = "Total count"
+  ) +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
 n = 10000000
 
 individual_yearly_rate = count_year$n / n
@@ -136,7 +170,7 @@ profit_simulation = list()
 
 for (i in seq(1,101)) {
   sim_claims = simulate_claims(policy_count, yearly_lambda$lambda[3] * policy_count, shape, scale, limits[i])
-  prof = profit_summary(sim_claims, baseline_premiums, alphas[i], ksi, pi, limits[i])  
+  prof = profit_summary(sim_claims, baseline_premiums, alphas[i], ksi, pi, limits[i])
   profit_simulation[[i]] = prof$ProfitRate
 }
 
